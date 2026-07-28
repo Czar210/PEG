@@ -25,7 +25,23 @@ Duas coisas de uma vez: trazer para o git o trabalho da F2, que estava parado no
 ### Pendente do Boss
 O critério de accent único do §5 é auto-contraditório com os §3.1 e §3.2 do mesmo plano. Hoje a tela tem três amarelos: o "y" do wordmark, a segunda linha da headline e o CTA primário. O item ativo do rail usa `border-strong` em vez de accent para não virar um quarto. Decisão estética, não de código.
 
+### Exportação: primeira execução real do pipeline
+A Fase 5 foi fechada em cima do mock e o caminho real de exportação **nunca havia rodado**. Ele rodou hoje, com FFmpeg 8.1.2 de verdade, e revelou dois defeitos que estavam ali desde então — nenhum deles detectável sem executar:
+
+1. **O arquivo final era destruído logo após ser gerado com sucesso.** `FRAMES_DIR` era `'peg_export_frames'` e o `outputPath`, `'peg_export_frames/output.mp4'`. O mp4 nascia dentro da pasta que o passo seguinte apaga com `remove_dir_all` (`cleanup_frames`). O usuário via "Exportação concluída!" e ficava sem arquivo nenhum.
+2. **Caminho relativo resolvido contra o cwd do processo.** O comentário dizia "dentro do dir de dados do app", mas o código usava um literal relativo. Em app instalado isso cai na pasta de instalação, que pode não ser gravável.
+
+Correção: ambos os caminhos passam a ser absolutos, via `@tauri-apps/api/path` (`tempDir`/`videoDir`/`join`, cobertos por `core:default`). Frames vão para o temp do sistema; o mp4 vai para a pasta de Vídeos com o nome do projeto, saneado. O caminho final passou a aparecer na tela — sem "Abrir Pasta" (só volta na F7), era a única forma de o usuário saber onde o arquivo caiu.
+
+**Evidência:** 72 PNGs renderizados pelo Fabric offscreen a 640×360/24fps; `ffprobe` do arquivo gerado devolve `h264, 640x360, r_frame_rate=24/1, nb_frames=72, duration=3.000000`. Antes do fix, o mp4 existia antes do cleanup e sumia depois (reproduzido). Depois, sobrevive.
+
+**Limite:** o processo Rust não participou. O binário FFmpeg foi executado com exatamente os args do `ffmpegBuilder` e a gravação dos frames espelha `write_frames`, mas a IPC do Tauri foi substituída por um shim de `__TAURI_INTERNALS__`. Os nomes dos comandos do plugin de path foram lidos de `node_modules/@tauri-apps/api`, não adivinhados. Só uma exportação dentro do app fecha essa lacuna.
+
+### Ambiente
+`npm run tauri build` falhou com `rustc` morrendo com `STATUS_STACK_BUFFER_OVERRUN` em crates sem relação entre si (brotli, syn, windows-sys, regex-automata). Não é o projeto: a máquina tem 16 CPUs e tinha 3 GB de RAM livres, e o cargo dispara 16 rustc em paralelo por padrão. `cargo clean` + `-j 3` compilou limpo. Fica o registro: **neste hardware, build de release precisa de `-j 3`** (ou `CARGO_BUILD_JOBS=3`). Também foi preciso instalar o FFmpeg, que o README exige e não estava na máquina.
+
 ### Aprendizados
+- **Um pipeline que nunca rodou não tem bug conhecido — tem bug não descoberto.** Os dois defeitos de exportação eram triviais de ver no código depois de encontrados, e sobreviveram a duas auditorias documentais porque ninguém executou. O `cleanup_frames` apagando o próprio produto é o tipo de erro que teste de unidade não pega e que a primeira execução real entrega em dez segundos.
 - **Ordem do spread em wrapper de input é semântica, não estilo.** No `GlyphInput` o `{...props}` vinha *depois* dos handlers, então o `onBlur` que o `NewProjectModal` passava substituía o interno inteiro e o `setFocused(false)` nunca rodava — o ring de foco ficava aceso para sempre depois do primeiro foco. O bug estava lá desde a criação do componente e nenhuma verificação anterior o pegou porque todas olhavam o estado *focado*, nunca o estado *após* o blur. Medir os dois lados da transição foi o que revelou.
 - **Um botão `disabled` pode tornar um critério de aceite inalcançável.** Dois itens da spec da F2 (o critério e o TC) pressupunham um submit clicável. A implementação escolheu `disabled`, e a auditoria registrou o critério como "inalcançável" em vez de tratar o `disabled` como o defeito.
 

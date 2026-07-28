@@ -61,7 +61,7 @@ Fonte de verdade: `planos/tarefas.md`. Este arquivo espelha. Em caso de divergê
 | 8.5 | Polimento Visual UI | ⬜ Aberta (parte do escopo já coberta pela F5) |
 | 9 | VOID Engine (ONNX/IA) | ⬜ Aberta |
 
-A ressalva da Fase 5 está declarada em `tarefas.md:11`: a integração real com FFmpeg segue pendente até o build Tauri. O mock continua vivo em `ExportModal.tsx`.
+A ressalva da Fase 5 encolheu em 2026-07-28. O caminho real de exportação rodou pela primeira vez e produziu um mp4 verificado por `ffprobe` (h264, 640×360, 24fps, 72 frames, 3,000s), corrigindo dois defeitos que só a execução revelou — ver v0.10.0 em `fixes/patch_notes.md`. O que ainda falta: essa execução usou um shim da IPC do Tauri, então o `write_frames`/`export_video` em Rust não participaram. O mock continua vivo em `ExportModal.tsx` para o modo browser.
 
 ## Track Redesign Editorial: Glyph DS
 Overhaul visual completo, faseado pelo plano-mestre de 2026-04-30. Descende do `.design-bundle/` entregue pelo Claude Design.
@@ -138,6 +138,8 @@ Não existem scripts de teste no `package.json`. A suíte TestSprite roda pelo p
 - A licença segue indefinida e virou **bloqueante de 1.0**: o `LICENSE` da raiz é um Apache-2.0 sem titular e o `Cargo.toml` declara `license = ""`. Com um tier premium no mapa (VOID Engine), a decisão precisa sair antes do primeiro release público — o que sai sob licença permissiva não volta atrás
 - Os scripts de verificação Playwright (`_glyph_*.mjs`) estão no `.gitignore`, mas o relatório commitado do TestSprite cita as evidências deles como prova
 - O princípio "não mockar comandos Tauri" está contradito pelo código: o mock vive em produção (`useTauri.ts`, `ExportModal.tsx`)
+- **Build de release nesta máquina exige `-j 3`.** Com 16 CPUs e pouca RAM livre, o cargo dispara 16 rustc em paralelo e eles morrem com `STATUS_STACK_BUFFER_OVERRUN` em crates aleatórios. Use `CARGO_BUILD_JOBS=3`. Se o `target/` já foi envenenado por um build que falhou assim, `cargo clean` antes
+- FFmpeg é pré-requisito declarado no README e não vinha instalado; instalado em 2026-07-28 via `winget install Gyan.FFmpeg` (8.1.2)
 
 ## Nota de sucessão (Claude / 2026-07-16)
 Este arquivo foi reescrito hoje, por determinação de César. A versão anterior era de 2026-04-01 e passou 106 dias sem manutenção. Ela já nasceu falsa: declarava a Fase 5 como próxima enquanto o tarefas.md do mesmo commit a marcava em desenvolvimento, e 23 minutos depois um commit inseriu a Fase 6 e invalidou a numeração inteira, deixando os dois documentos a falar de fases diferentes a partir do número 6. Nunca mencionou o nome Glyph, adotado 70 minutos após a criação dele. Prometia dois comandos de teste que nunca existiram e uma pasta tests/ que nunca existiu em nenhum commit deste repositório. Manter duas tabelas de fases concorrentes foi o que produziu a divergência: no mesmo período o tarefas.md recebeu doze commits e este arquivo, zero. Por isso a tabela acima agora se declara espelho, e o tarefas.md, fonte.

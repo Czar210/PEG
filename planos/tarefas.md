@@ -10,7 +10,7 @@ Este arquivo rastreia o progresso macro das fases do projeto **Glyph (v1.4)**. �
 - [x] **Fase 2: Motor do Canvas** (Fabric.js, Imagens/Vídeos, Transformações)
 - [x] **Fase 3: Cenas e Timeline** (Reordenação, Pausas Ativas, Transições)
 - [x] **Fase 4: Tipografia & GIF** (Lettering Split, GIFs, Efeitos) — **CONCLUÍDA** *(TC011/TC021/TC022 corrigidos; TC021_manual: PASSOU)*
-- [x] **Fase 5: Exportação** (FFmpeg Pipeline, GPU Detection) — **CONCLUÍDA** *(UI + mock: TC028 + TC100 PASSOU; integração real FFmpeg pendente até build Tauri)*
+- [x] **Fase 5: Exportação** (FFmpeg Pipeline, GPU Detection) — **CONCLUÍDA** *(UI + mock: TC028 + TC100 PASSOU). **2026-07-28: o caminho real rodou pela primeira vez** e gerou um mp4 verificado por ffprobe (h264, 640×360, 24fps, 72 frames, 3,000s). Achou e corrigiu 2 defeitos que só a execução revelava: o mp4 nascia dentro da pasta que o `cleanup_frames` apaga (a exportação se destruía sozinha) e o caminho era relativo ao cwd do processo. Falta ainda executar dentro do Tauri de verdade — a verificação usou shim da IPC.*
 - [x] **Fase 6: Branding & Refactor** (Migração oficial para Glyph e Identidade Mora) — **CONCLUÍDA**
     - [x] Rebrand PEG → Glyph (commits + push para Mora-Org/Glyph)
     - [x] **v2a: Refinamento Visual Timeline** — contraste e badges aplicados (refinamento completo anotado pós-Fase 8)
