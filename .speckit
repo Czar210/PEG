@@ -1,89 +1,142 @@
-# .speckit — PEG: Gerador de Ensaios Visuais
+# .speckit — Glyph (by Mora): Gerador de Ensaios Visuais
 
 ## Identidade do Produto
-PEG é um aplicativo desktop open-source para criação de ensaios visuais e apresentações com controle estético granular. Não é um editor de vídeo linear — é uma ferramenta de composição expressiva com foco em lettering dinâmico e tipografia.
+Glyph é um aplicativo desktop open-source para criação de ensaios visuais e apresentações com controle estético granular. Não é um editor de vídeo linear — é uma ferramenta de composição expressiva com foco em lettering dinâmico e tipografia.
+
+Chamava-se PEG até o rebrand de 2026-04-01 (commit 5189d2e). O nome sobrevive em identificadores internos e na pasta do repositório.
 
 ## Stack
 - Desktop: Tauri (Rust)
 - UI: Next.js (Static Export) + React + TypeScript
-- Canvas: Fabric.js + @dnd-kit/core
+- Estilo: Tailwind CSS v4 + tokens do Glyph DS em `src/app/globals.css`
+- Ícones: lucide-react
+- Canvas: Fabric.js (o drag & drop do canvas é HTML5 nativo)
+- Reorder de cenas na timeline: @dnd-kit/core
 - Estado: Zustand (JSON serializado)
-- Renderização: FFmpeg (via comandos Tauri)
-- Testes: Playwright (E2E) + TestSprite (QA)
+- Renderização: FFmpeg do PATH, invocado via `std::process` no Rust
+- Testes: TestSprite (suíte Python/Playwright em `testsprite_tests/`) + Playwright dirigido pelo Claude
 
 ## Estrutura de Pastas
 ```
 src/                  # Frontend (Next.js)
-  app/                # App Router
+  app/                # App Router + globals.css (tokens do DS)
   components/
     canvas/           # Lógica Fabric.js
+    glyph/            # Primitivas do Glyph DS (F1)
     timeline/         # UI de cenas e sequenciamento
     typography/       # Lettering e efeitos
     ui/               # Componentes compartilhados
   hooks/              # Hooks para Tauri/FFmpeg
   store/              # Zustand — projectStore.ts
+  types/              # Tipos compartilhados
   utils/
     ffmpeg/           # Builders de comandos FFmpeg
     parsers/          # Cena ↔ JSON
 src-tauri/            # Backend (Rust)
-  src/main.rs         # Comandos Tauri
+  src/main.rs         # 6 linhas — só chama app_lib::run()
+  src/lib.rs          # Registro dos comandos Tauri
+  src/export.rs       # write_frames / export_video / cleanup_frames
+  src/gpu.rs          # detect_gpu_encoder
   tauri.conf.json
-planos/               # Documentação viva (Antigravity)
+planos/               # Planos de fase e roadmap
 fixes/                # Patch notes e bug fixes
-tests/                # Suítes TestSprite
+testsprite_tests/     # Suíte TestSprite
+.design-bundle/       # Handoff do Claude Design — não editar
 ```
 
 ## Fases de Desenvolvimento
+Fonte de verdade: `planos/tarefas.md`. Este arquivo espelha. Em caso de divergência, o tarefas.md vence.
+
 | Fase | Descrição | Status |
-|------|-----------|--------|
+|---|---|---|
 | 0 | Setup & Ambiente | ✅ OK |
 | 1 | Fundação & Workspace | ✅ OK |
 | 2 | Motor do Canvas (Fabric.js) | ✅ OK |
 | 3 | Cenas & Timeline | ✅ OK |
-| 4 | Tipografia & GIFs | 🔄 Em testes |
-| 5 | Pipeline de Exportação (FFmpeg) | ⬜ Próxima |
-| 6 | Audio Engine & Sync | ⬜ Avançado |
-| 7 | Ferramentas Artísticas | ⬜ Avançado |
+| 4 | Tipografia & GIFs | ✅ OK |
+| 5 | Pipeline de Exportação (FFmpeg) | ✅ OK, com ressalva |
+| 6 | Branding & Refactor (PEG → Glyph) | ✅ OK |
+| 7 | Áudio Engine & Sync | 🔄 Em execução |
+| 8 | Ferramentas Artísticas | ⬜ Aberta |
+| 8.5 | Polimento Visual UI | ⬜ Aberta (parte do escopo já coberta pela F5) |
+| 9 | VOID Engine (ONNX/IA) | ⬜ Aberta |
 
-## Features Implementadas (v1.3.1)
+A ressalva da Fase 5 está declarada em `tarefas.md:11`: a integração real com FFmpeg segue pendente até o build Tauri. O mock continua vivo em `ExportModal.tsx`.
+
+## Track Redesign Editorial: Glyph DS
+Overhaul visual completo, faseado pelo plano-mestre de 2026-04-30. Descende do `.design-bundle/` entregue pelo Claude Design.
+
+| Fase | Descrição | Status |
+|---|---|---|
+| F1 | Fundação DS (tokens, fontes, primitivas) | ✅ OK |
+| F2 | Dashboard + Novo Projeto | 🔄 No working tree, não commitada |
+| F3 | Editor Shell (Topbar + Sidebar) | 🔄 Aguardando aprovação visual do Boss |
+| F4 | Canvas + Properties | ✅ OK |
+| F5 | Timeline + SceneList | 🔄 Aguardando aprovação visual do Boss |
+| F6 | Lettering Studio | ⬜ Aberta |
+| F7 | Export Modal | ⬜ Aberta |
+| F8 | Settings + Erros | ⬜ Aberta |
+
+Regra de ordem, de `master:102`: F1 é gargalo absoluto. Após F1, F2/F3/F8 podem rodar em paralelo. F4–F7 dependem de F3.
+
+## Features Implementadas
+Última versão registrada em `fixes/patch_notes.md`: v0.9.3 (2026-06-15).
+
 - Lettering Engine: split de string em caracteres individuais com kerning
 - Suporte a GIFs animados (gifler)
-- Filtros dinâmicos: Tremor, Neon, Ticker (aguardando validação)
+- Filtros dinâmicos: Tremor, Neon, Ticker
 - Cenas de conteúdo com transições Cut/Fade
 - Pausas Ativas: Preto, VHS/Estático, Cor Sólida
-- Timeline interna com tracks de visibilidade
+- Timeline com tracks de visibilidade, playhead com scrubbing e transporte J/K/L
+- Trilhas de áudio multi-track com waveforms procedurais, alinhadas às cenas
 - Suporte a imagens (.png, .jpg) e vídeo no canvas
 - Transformações sincronizadas com o Store Zustand
+- Glyph DS: tokens, fontes Fraunces/Geist/Geist Mono, primitivas, Editor Shell, chrome do Canvas, Properties contextual com binding ao vivo
 
-## Próximas Features (Fase 5)
-- Mapeamento FFmpeg: converter cenas JSON em argumentos `-vf`
-- Bridge de exportação com progresso real (Rust)
-- Detecção automática de GPU (NVENC/AMF vs CPU)
+## Próximas Features
+- F2: fechar os critérios de aceite e commitar (está no working tree)
+- Fase 7: cobertura de teste específica de áudio + aprovação do Boss
+- F6 Lettering Studio, F7 Export Modal, F8 Settings — reusam o ModalShell criado na F2
 
 ## Princípios
 - Preview: filtros CSS; Exportação: FFmpeg equivalente
 - Estado do projeto serializado como JSON
 - Comandos FFmpeg construídos via builders em `src/utils/ffmpeg/`
-- Não mockar comandos Tauri em testes de integração
 - Não adicionar complexidade além do pedido
-- Rodar TestSprite antes de avançar de fase
+- Se o plano previu a objeção e decidiu contra, a objeção já foi respondida — não cortar escopo que o plano decidiu manter
+- Verde não significa correto. Dizer o que foi verificado e como
 
 ## Equipe
-- César (Boss): visão e decisão final
-- Antigravity: planejamento, arquitetura, `planos/tarefas.md`
-- Claude Code: implementação
-- TestSprite: QA e validação
+- César (Boss): visão, decisão final, aprovação visual de fase (gate bloqueante), verificação de runtime
+- Claude: planejamento, implementação, verificação, contestação
+- TestSprite: QA automatizado — crash, página em branco, regressão grosseira
+- Claude Design: handoff de protótipo e design system, sob demanda
+
+O papel de Planejamento foi exercido pelo Antigravity de 2026-03-31 a 2026-04-30 e está vago desde 2026-07-16. Ver `planos/LEGADO-ANTIGRAVITY.md` e `agents.md`.
 
 ## Comandos
 ```bash
 npm install           # Dependências
 npm run dev           # Next.js dev (frontend isolado)
+npm run build         # Build estático (Next) — é o que o Tauri invoca
+npm run lint          # Lint
 npm run tauri dev     # App completo
 npm run tauri build   # Build de produção
-npm run test:unit
-npm run test:integration
+npx tsc --noEmit      # Typecheck — ritual manual, não é gate de build
 ```
+Não existem scripts de teste no `package.json`. A suíte TestSprite roda pelo próprio TestSprite.
 
-## Formatos de Saída
-- `.mp4`, `.mov`
+## Formatos
+- Entrada: .png, .jpg, GIF, vídeo (.mp4, .mov)
+- Saída: .mp4 (H.264), hardcoded, sem seletor
 - Plataformas: Windows e Linux
+
+## Dívidas conhecidas
+- `next.config.ts` declara `typescript.ignoreBuildErrors: true`. Erro de tipo não impede build. Baseline tolerado: 3 erros TS2344 do Fabric v6 em `src/utils/ffmpeg/frameExporter.ts`
+- Cerca de 56% da suíte TestSprite tem asserção tautológica e não pode falhar
+- Os campos de versão estão dessincronizados entre `package.json`, `package-lock.json`, `tauri.conf.json`, `Cargo.toml` e o patch_notes
+- Os scripts de verificação Playwright (`_glyph_*.mjs`) estão no `.gitignore`, mas o relatório commitado do TestSprite cita as evidências deles como prova
+- O princípio "não mockar comandos Tauri" está contradito pelo código: o mock vive em produção (`useTauri.ts`, `ExportModal.tsx`)
+
+## Nota de sucessão (Claude / 2026-07-16)
+Este arquivo foi reescrito hoje, por determinação de César. A versão anterior era de 2026-04-01 e passou 106 dias sem manutenção. Ela já nasceu falsa: declarava a Fase 5 como próxima enquanto o tarefas.md do mesmo commit a marcava em desenvolvimento, e 23 minutos depois um commit inseriu a Fase 6 e invalidou a numeração inteira, deixando os dois documentos a falar de fases diferentes a partir do número 6. Nunca mencionou o nome Glyph, adotado 70 minutos após a criação dele. Prometia dois comandos de teste que nunca existiram e uma pasta tests/ que nunca existiu em nenhum commit deste repositório. Manter duas tabelas de fases concorrentes foi o que produziu a divergência: no mesmo período o tarefas.md recebeu doze commits e este arquivo, zero. Por isso a tabela acima agora se declara espelho, e o tarefas.md, fonte.

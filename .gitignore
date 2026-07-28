@@ -35,3 +35,6 @@ testsprite_tests/tmp/
 _glyph_*.mjs
 
 testsprite_tests\tmp\config.json
+
+# Artefato de build do TypeScript
+tsconfig.tsbuildinfo

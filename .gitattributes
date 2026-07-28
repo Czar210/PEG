@@ -1,0 +1,4 @@
+# Suíte gerada pelo TestSprite (Playwright/Python). Não é código de produto:
+# não compila com o app, não vai para o binário Tauri. Marcar como gerada
+# tira do cálculo de linguagem do GitHub e colapsa o diff por padrão.
+testsprite_tests/** linguist-generated=true

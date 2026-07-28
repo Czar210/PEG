@@ -71,8 +71,9 @@ npm run tauri build
 
 - `src/`: Frontend em Next.js (Canvas, Timeline, Typography).
 - `src-tauri/`: Backend em Rust (FFmpeg Bridge).
-- `tests/`: Testes automatizados (Unitários e Integração).
-- `team_guide.md`: Instruções para Claude Code e TestSprite.
+- `testsprite_tests/`: Suíte de regressão automatizada (TestSprite).
+- `planos/`: Planos de fase e roadmap. `tarefas.md` é a fonte de verdade do estado das fases.
+- `team_guide.md`: Regras de convivência e fluxo da equipe. Detalhamento em `agents.md`.
 
 ## Licença
 
