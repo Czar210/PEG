@@ -21,9 +21,19 @@ interface ExportModalProps {
 // Detecta se está rodando dentro do Tauri
 const isTauri = () => typeof window !== 'undefined' && '__TAURI__' in window;
 
-// Pasta temporária para frames (dentro do dir de dados do app)
-const FRAMES_DIR = 'peg_export_frames';
+const FRAMES_SUBDIR = 'glyph_export_frames';
 const BATCH_SIZE = 30; // frames por batch enviado ao Rust
+
+// Nome de arquivo seguro a partir do nome do projeto.
+function safeFileName(name: string): string {
+  const clean = name
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')      // tira acentos
+    .replace(/[^a-zA-Z0-9-_ ]/g, '')      // tira o que o FS não gosta
+    .trim()
+    .replace(/\s+/g, '_');
+  return clean.length > 0 ? clean : 'glyph_export';
+}
 
 export default function ExportModal({ projectName, onClose }: ExportModalProps) {
   const project = useProjectStore((s) => s.project!);
@@ -33,6 +43,9 @@ export default function ExportModal({ projectName, onClose }: ExportModalProps) 
   const [statusMsg, setStatusMsg] = useState('');
   const [error, setError]         = useState('');
   const [encoder, setEncoder]     = useState('Auto (GPU / CPU)');
+  // Sem "Abrir Pasta" (volta na F7), o caminho na tela é a única forma de o
+  // usuário saber onde o arquivo caiu.
+  const [outputPath, setOutputPath] = useState('');
   const unlistenRef = useRef<(() => void) | null>(null);
   const mockTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
@@ -71,8 +84,20 @@ export default function ExportModal({ projectName, onClose }: ExportModalProps) 
     try {
       const { invoke }        = await import('@tauri-apps/api/core');
       const { listen }        = await import('@tauri-apps/api/event');
+      const { tempDir, videoDir, join } = await import('@tauri-apps/api/path');
       const { exportProjectFrames } = await import('@/utils/ffmpeg/frameExporter');
       const { buildFFmpegArgs }     = await import('@/utils/ffmpeg/ffmpegBuilder');
+
+      // 0. Resolve caminhos absolutos.
+      //
+      // Antes, framesDir era o literal relativo 'peg_export_frames' e o mp4
+      // saía em 'peg_export_frames/output.mp4'. Dois defeitos nisso: o caminho
+      // relativo resolvia contra o cwd do processo (em app instalado, a pasta
+      // de instalação, que pode não ser gravável), e o arquivo final ficava
+      // DENTRO da pasta que cleanup_frames apaga com remove_dir_all — ou seja,
+      // a exportação era destruída logo após ser concluída com sucesso.
+      const framesDir  = await join(await tempDir(), FRAMES_SUBDIR);
+      const outputPath = await join(await videoDir(), `${safeFileName(projectName)}.mp4`);
 
       // 1. Detecta encoder
       const selectedEncoder = await invoke<string>('detect_gpu_encoder') as
@@ -109,15 +134,14 @@ export default function ExportModal({ projectName, onClose }: ExportModalProps) 
           index:    f.index,
           data_url: f.dataUrl,
         }));
-        await invoke('write_frames', { framesDir: FRAMES_DIR, frames: batch });
+        await invoke('write_frames', { framesDir, frames: batch });
         setProgress(50 + Math.round(((i + batch.length) / allFrames.length) * 10));
       }
 
       // 5. Monta e dispara o comando FFmpeg
       setStatusMsg('Codificando vídeo...');
-      const outputPath = `${FRAMES_DIR}/output.mp4`;
       const { args } = buildFFmpegArgs(exportResult, {
-        framesDir: FRAMES_DIR,
+        framesDir,
         outputPath,
         encoder:   selectedEncoder,
       });
@@ -127,8 +151,9 @@ export default function ExportModal({ projectName, onClose }: ExportModalProps) 
         totalDuration: exportResult.totalDuration,
       });
 
-      // 6. Limpeza de frames temporários
-      await invoke('cleanup_frames', { framesDir: FRAMES_DIR });
+      // 6. Limpeza de frames temporários. O mp4 mora fora desta pasta.
+      await invoke('cleanup_frames', { framesDir });
+      setOutputPath(outputPath);
 
     } catch (e) {
       setStatus('error');
@@ -227,6 +252,14 @@ export default function ExportModal({ projectName, onClose }: ExportModalProps) 
               <span className="text-[11px] font-mono text-white/40">{statusMsg}</span>
               <span className="text-[11px] font-mono text-white/60 tabular-nums">{progress}%</span>
             </div>
+            {status === 'done' && outputPath && (
+              <p
+                data-testid="export-output-path"
+                className="text-[10px] font-mono text-white/40 break-all"
+              >
+                {outputPath}
+              </p>
+            )}
           </div>
         )}
 
