@@ -5,6 +5,8 @@ import { APP_VERSION } from '@/version';
 
 interface DashboardSidebarProps {
   onAbout: () => void;
+  /** Chamado por itens cuja feature ainda não existe (§7 do plano da F2). */
+  onSoon: (label: string) => void;
 }
 
 const navItemBase: React.CSSProperties = {
@@ -16,12 +18,54 @@ const navItemBase: React.CSSProperties = {
   textAlign: 'left',
   letterSpacing: '0.04em',
   background: 'transparent',
+  borderLeft: '2px solid transparent',
+  borderRadius: 4,
+  color: 'var(--text-secondary)',
   transition: 'color 120ms var(--ease-editorial)',
 };
 
-// Rail de navegação do Dashboard. Só itens funcionais: "Importar" e
-// "Configurações" entram quando as features existirem (backend Tauri / F8).
-export default function DashboardSidebar({ onAbout }: DashboardSidebarProps) {
+function NavButton({
+  label,
+  testId,
+  onClick,
+  soon,
+}: {
+  label: string;
+  testId: string;
+  onClick: () => void;
+  soon?: boolean;
+}) {
+  return (
+    <button
+      onClick={onClick}
+      data-testid={testId}
+      // Não é `disabled`: o §7 decidiu que a feature fica presente e responde
+      // "Em breve". Um botão disabled não recebe foco nem explica o porquê.
+      aria-describedby={soon ? 'nav-soon-hint' : undefined}
+      style={navItemBase}
+      onMouseEnter={(e) => { e.currentTarget.style.color = 'var(--text-primary)'; }}
+      onMouseLeave={(e) => { e.currentTarget.style.color = 'var(--text-secondary)'; }}
+    >
+      {label}
+      {soon && (
+        <span
+          aria-hidden
+          style={{
+            marginLeft: 6,
+            fontSize: 8,
+            letterSpacing: '0.10em',
+            color: 'var(--text-muted)',
+            verticalAlign: 'middle',
+          }}
+        >
+          ◦
+        </span>
+      )}
+    </button>
+  );
+}
+
+export default function DashboardSidebar({ onAbout, onSoon }: DashboardSidebarProps) {
   return (
     <aside
       style={{
@@ -59,7 +103,9 @@ export default function DashboardSidebar({ onAbout }: DashboardSidebarProps) {
       </div>
 
       <nav style={{ marginTop: 32, display: 'flex', flexDirection: 'column', gap: 1 }}>
-        {/* Item ativo sem accent: orçamento de amarelo da tela fica no CTA primário. */}
+        {/* Item ativo sem accent: o orçamento de amarelo da tela fica no CTA
+            primário. A §3.1 pede accent aqui e a §5 proíbe dois amarelos na
+            mesma tela — contradição da spec, pendente de decisão do Boss. */}
         <span
           aria-current="page"
           style={{
@@ -73,21 +119,24 @@ export default function DashboardSidebar({ onAbout }: DashboardSidebarProps) {
         >
           Projetos
         </span>
-        <button
-          onClick={onAbout}
-          data-testid="nav-sobre"
-          style={{
-            ...navItemBase,
-            borderLeft: '2px solid transparent',
-            borderRadius: 4,
-            color: 'var(--text-secondary)',
-          }}
-          onMouseEnter={(e) => { e.currentTarget.style.color = 'var(--text-primary)'; }}
-          onMouseLeave={(e) => { e.currentTarget.style.color = 'var(--text-secondary)'; }}
-        >
-          Sobre
-        </button>
+        <NavButton
+          label="Importar"
+          testId="nav-importar"
+          soon
+          onClick={() => onSoon('Importar pasta')}
+        />
+        <NavButton
+          label="Configurações"
+          testId="nav-configuracoes"
+          soon
+          onClick={() => onSoon('Configurações')}
+        />
+        <NavButton label="Sobre" testId="nav-sobre" onClick={onAbout} />
       </nav>
+
+      <span id="nav-soon-hint" style={{ display: 'none' }}>
+        Funcionalidade ainda não disponível nesta versão.
+      </span>
 
       <div style={{ flex: 1 }} />
       <div

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import { useProjectStore } from '@/store/projectStore';
 import type { ProjectInit } from '@/store/projectStore';
 import { APP_VERSION } from '@/version';
@@ -10,6 +10,7 @@ import NewProjectCard from './NewProjectCard';
 import EmptyDashboard from './EmptyDashboard';
 import NewProjectModal from './NewProjectModal';
 import ModalShell from './ModalShell';
+import Toast from './Toast';
 import { GlyphButton } from '@/components/glyph';
 
 export default function Dashboard() {
@@ -22,6 +23,9 @@ export default function Dashboard() {
   const [showNew, setShowNew]         = useState(false);
   const [showAbout, setShowAbout]     = useState(false);
   const [deleteTarget, setDeleteTgt]  = useState<string | null>(null);
+  const [toast, setToast]             = useState<string | null>(null);
+
+  const soon = useCallback((label: string) => setToast(`${label} — em breve`), []);
 
   const sorted = [...projects].sort(
     (a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()
@@ -46,7 +50,7 @@ export default function Dashboard() {
         overflow: 'hidden',
       }}
     >
-      <DashboardSidebar onAbout={() => setShowAbout(true)} />
+      <DashboardSidebar onAbout={() => setShowAbout(true)} onSoon={soon} />
 
       <main style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
         <div
@@ -110,7 +114,7 @@ export default function Dashboard() {
         </div>
 
         {isEmpty ? (
-          <EmptyDashboard onNew={() => setShowNew(true)} />
+          <EmptyDashboard onNew={() => setShowNew(true)} onSoon={soon} />
         ) : (
           <div style={{ flex: 1, overflowY: 'auto', padding: '24px 36px 36px' }}>
             <div
@@ -138,6 +142,8 @@ export default function Dashboard() {
       {showNew && (
         <NewProjectModal onClose={() => setShowNew(false)} onCreate={handleCreate} />
       )}
+
+      {toast && <Toast message={toast} onDismiss={() => setToast(null)} />}
 
       {pendingDelete && (
         <ModalShell

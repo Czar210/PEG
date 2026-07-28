@@ -73,10 +73,13 @@ export default function NewProjectModal({ onClose, onCreate }: NewProjectModalPr
           <GlyphButton variant="ghost" size="sm" onClick={onClose}>
             Cancelar
           </GlyphButton>
+          {/* Sem `disabled`: a §5 exige que submeter com nome vazio mostre o
+              erro inline, e o TC_DSH_004 testa exatamente isso. Um botão
+              desabilitado torna os dois inalcançáveis — e não diz ao usuário
+              por que não dá para clicar. A guarda real está em submit(). */}
           <GlyphButton
             variant="primary"
             size="sm"
-            disabled={!isValid}
             data-testid="create-project"
             onClick={submit}
           >
@@ -164,9 +167,25 @@ export default function NewProjectModal({ onClose, onCreate }: NewProjectModalPr
               }}
             >
               <span>Largura</span>
-              <NumField value={customW} min={240} max={4096} onChange={setCustomW} width={64} unit="px" />
+              <NumField
+                label="Largura em pixels"
+                value={customW}
+                min={240}
+                max={4096}
+                onChange={setCustomW}
+                width={64}
+                unit="px"
+              />
               <span>Altura</span>
-              <NumField value={customH} min={240} max={4096} onChange={setCustomH} width={64} unit="px" />
+              <NumField
+                label="Altura em pixels"
+                value={customH}
+                min={240}
+                max={4096}
+                onChange={setCustomH}
+                width={64}
+                unit="px"
+              />
             </div>
           )}
         </div>

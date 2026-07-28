@@ -13,6 +13,8 @@ interface NumFieldProps {
   onCommit?: () => void;
   disabled?: boolean;
   width?: number | string;
+  /** Nome acessível — obrigatório quando o rótulo visual não é adjacente. */
+  label?: string;
 }
 
 export function NumField({
@@ -26,11 +28,17 @@ export function NumField({
   onCommit,
   disabled,
   width = 60,
+  label,
 }: NumFieldProps) {
   const [editing, setEditing] = useState(false);
+  const [focused, setFocused] = useState(false);
   const [draft, setDraft] = useState('');
   const dragRef = useRef<{ startY: number; startValue: number } | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const boxRef = useRef<HTMLDivElement>(null);
+  // Marca que houve edição por teclado, para disparar onCommit uma única vez
+  // no blur em vez de a cada seta.
+  const keyDirtyRef = useRef(false);
 
   const clamp = (v: number) => Math.min(max, Math.max(min, v));
 
@@ -56,17 +64,62 @@ export function NumField({
     window.addEventListener('mouseup', onUp);
   }, [editing, value, step, min, max, onChange, onCommit]);
 
-  const handleDoubleClick = () => {
+  const startEditing = () => {
     setDraft(value.toFixed(decimals));
     setEditing(true);
     setTimeout(() => inputRef.current?.select(), 0);
   };
 
+  const endEditing = () => {
+    setEditing(false);
+    // Devolve o foco à caixa: sem isso o foco cai no body e o teclado se perde.
+    setTimeout(() => boxRef.current?.focus(), 0);
+  };
+
   const commit = () => {
     const parsed = parseFloat(draft);
     if (!isNaN(parsed)) onChange(clamp(parsed));
-    setEditing(false);
+    endEditing();
     onCommit?.();
+  };
+
+  // Teclado: setas ajustam, PageUp/Down andam 10 passos, Home/End vão aos
+  // limites (quando finitos), Enter/F2 abrem a edição textual.
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (disabled) return;
+    const bump = (mult: number) => {
+      e.preventDefault();
+      keyDirtyRef.current = true;
+      onChange(clamp(value + step * mult));
+    };
+
+    switch (e.key) {
+      case 'ArrowUp':   bump(1);   break;
+      case 'ArrowDown': bump(-1);  break;
+      case 'PageUp':    bump(10);  break;
+      case 'PageDown':  bump(-10); break;
+      case 'Home':
+        if (Number.isFinite(min)) { e.preventDefault(); keyDirtyRef.current = true; onChange(min); }
+        break;
+      case 'End':
+        if (Number.isFinite(max)) { e.preventDefault(); keyDirtyRef.current = true; onChange(max); }
+        break;
+      case 'Enter':
+      case 'F2':
+        e.preventDefault();
+        startEditing();
+        break;
+      default:
+        break;
+    }
+  };
+
+  const handleBlur = () => {
+    setFocused(false);
+    if (keyDirtyRef.current) {
+      keyDirtyRef.current = false;
+      onCommit?.();
+    }
   };
 
   const display = `${value.toFixed(decimals)}${unit ?? ''}`;
@@ -95,9 +148,13 @@ export function NumField({
       <input
         ref={inputRef}
         value={draft}
+        aria-label={label}
         onChange={(e) => setDraft(e.target.value)}
         onBlur={commit}
-        onKeyDown={(e) => { if (e.key === 'Enter') commit(); if (e.key === 'Escape') setEditing(false); }}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') commit();
+          if (e.key === 'Escape') endEditing();
+        }}
         style={{
           ...containerStyle,
           cursor: 'text',
@@ -112,10 +169,27 @@ export function NumField({
 
   return (
     <div
-      style={containerStyle}
+      ref={boxRef}
+      role="spinbutton"
+      tabIndex={disabled ? -1 : 0}
+      aria-label={label}
+      aria-valuenow={value}
+      aria-valuemin={Number.isFinite(min) ? min : undefined}
+      aria-valuemax={Number.isFinite(max) ? max : undefined}
+      aria-valuetext={display}
+      aria-disabled={disabled || undefined}
+      style={{
+        ...containerStyle,
+        // Ring accent do §5 ("foco visível em todos os controles").
+        outline: focused ? '2px solid var(--accent)' : 'none',
+        outlineOffset: 1,
+      }}
+      onFocus={() => setFocused(true)}
+      onBlur={handleBlur}
+      onKeyDown={handleKeyDown}
       onMouseDown={disabled ? undefined : handleMouseDown}
-      onDoubleClick={disabled ? undefined : handleDoubleClick}
-      title="Arraste para ajustar · Duplo clique para editar"
+      onDoubleClick={disabled ? undefined : startEditing}
+      title="Arraste ou use as setas · Enter para digitar"
     >
       {display}
     </div>

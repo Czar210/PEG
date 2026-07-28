@@ -8,9 +8,19 @@ interface GlyphInputProps extends Omit<React.InputHTMLAttributes<HTMLInputElemen
   hint?: string;
 }
 
-export function GlyphInput({ label, error, hint, style, id, ...props }: GlyphInputProps) {
+export function GlyphInput({
+  label,
+  error,
+  hint,
+  style,
+  id,
+  onFocus,
+  onBlur,
+  ...props
+}: GlyphInputProps) {
   const [focused, setFocused] = useState(false);
   const inputId = id ?? label?.toLowerCase().replace(/\s+/g, '-');
+  const errorId = error ? `${inputId}-error` : undefined;
 
   const inputStyle: React.CSSProperties = {
     width: '100%',
@@ -23,8 +33,12 @@ export function GlyphInput({ label, error, hint, style, id, ...props }: GlyphInp
     border: `1px solid ${error ? 'var(--danger)' : focused ? 'var(--accent)' : 'var(--border)'}`,
     borderRadius: 'var(--r-md)',
     outline: 'none',
-    transition: 'border-color 120ms var(--ease-editorial)',
-    boxShadow: focused && !error ? '0 0 0 2px var(--accent-soft)' : undefined,
+    transition: 'border-color 120ms var(--ease-editorial), box-shadow 120ms var(--ease-editorial)',
+    // O campo em erro também precisa mostrar foco — antes o ring era suprimido
+    // por `!error` e focar um campo inválido não mudava nada na tela.
+    boxShadow: focused
+      ? `0 0 0 2px ${error ? 'var(--danger-soft)' : 'var(--accent-soft)'}`
+      : undefined,
     ...style,
   };
 
@@ -56,14 +70,19 @@ export function GlyphInput({ label, error, hint, style, id, ...props }: GlyphInp
   return (
     <div style={{ display: 'flex', flexDirection: 'column' }}>
       {label && <label htmlFor={inputId} style={labelStyle}>{label}</label>}
+      {/* `props` vem ANTES dos handlers: espalhado depois, um onBlur do
+          chamador substituía o interno e o setFocused(false) nunca rodava —
+          o ring de foco ficava aceso permanentemente. */}
       <input
+        {...props}
         id={inputId}
         style={inputStyle}
-        onFocus={(e) => { setFocused(true); props.onFocus?.(e); }}
-        onBlur={(e) => { setFocused(false); props.onBlur?.(e); }}
-        {...props}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={errorId}
+        onFocus={(e) => { setFocused(true); onFocus?.(e); }}
+        onBlur={(e) => { setFocused(false); onBlur?.(e); }}
       />
-      {error && <span style={errorStyle}>{error}</span>}
+      {error && <span id={errorId} role="alert" style={errorStyle}>{error}</span>}
       {hint && !error && <span style={hintStyle}>{hint}</span>}
     </div>
   );

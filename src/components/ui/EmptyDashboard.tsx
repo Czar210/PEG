@@ -5,11 +5,13 @@ import { GlyphButton } from '@/components/glyph';
 
 interface EmptyDashboardProps {
   onNew: () => void;
+  /** §7 do plano: "Importar Pasta" fica presente e responde "Em breve". */
+  onSoon: (label: string) => void;
 }
 
-// Empty state editorial. Um único CTA (o accent da tela vive aqui;
-// "Importar Pasta" só entra quando o backend Tauri existir).
-export default function EmptyDashboard({ onNew }: EmptyDashboardProps) {
+// Empty state editorial com os 2 CTAs da §5: "+ Novo Projeto" (primário, e é
+// dele o único accent da tela) e "Importar Pasta" (ghost, sem backend ainda).
+export default function EmptyDashboard({ onNew, onSoon }: EmptyDashboardProps) {
   return (
     <div
       data-testid="empty-dashboard"
@@ -53,9 +55,17 @@ export default function EmptyDashboard({ onNew }: EmptyDashboardProps) {
       >
         Você ainda não criou nenhum projeto.
       </div>
-      <div style={{ marginTop: 6 }}>
-        <GlyphButton variant="primary" size="md" onClick={onNew}>
+      <div style={{ marginTop: 6, display: 'flex', alignItems: 'center', gap: 10 }}>
+        <GlyphButton variant="primary" size="md" data-testid="empty-new" onClick={onNew}>
           + Novo Projeto
+        </GlyphButton>
+        <GlyphButton
+          variant="ghost"
+          size="md"
+          data-testid="empty-import"
+          onClick={() => onSoon('Importar pasta')}
+        >
+          Importar Pasta
         </GlyphButton>
       </div>
     </div>
