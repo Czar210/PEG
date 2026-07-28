@@ -2,11 +2,9 @@
 
 import React, { useEffect, useImperativeHandle, forwardRef } from 'react';
 import { useFabricCanvas } from '@/hooks/useFabricCanvas';
-import { useProjectStore } from '@/store/projectStore';
+import { useProjectStore, DEFAULT_WIDTH, DEFAULT_HEIGHT } from '@/store/projectStore';
 import type { Scene, SceneElement, AnimationEffect } from '@/store/projectStore';
-
-const CANVAS_W = 1280;
-const CANVAS_H = 720;
+import { fitToBox } from '@/utils/canvasFit';
 
 export interface MainCanvasHandle {
   addText:   (el: SceneElement) => void;
@@ -19,8 +17,12 @@ interface MainCanvasProps {
 }
 
 const MainCanvas = forwardRef<MainCanvasHandle, MainCanvasProps>(function MainCanvas({ scene }, ref) {
+  const projectW = useProjectStore((s) => s.project?.width ?? DEFAULT_WIDTH);
+  const projectH = useProjectStore((s) => s.project?.height ?? DEFAULT_HEIGHT);
+  const fit = fitToBox(projectW, projectH);
+
   const { canvasRef, fabricRef, addImage, addVideo, addGif, addText, setElementEffect, applyPatch } =
-    useFabricCanvas({ sceneId: scene.id, width: CANVAS_W, height: CANVAS_H });
+    useFabricCanvas({ sceneId: scene.id, width: fit.width, height: fit.height, zoom: fit.zoom });
 
   const addElement = useProjectStore((s) => s.addElement);
 
@@ -62,8 +64,8 @@ const MainCanvas = forwardRef<MainCanvasHandle, MainCanvasProps>(function MainCa
         startTime: 0,
         endTime: scene.duration,
         transform: {
-          x: CANVAS_W / 2 - 200,
-          y: CANVAS_H / 2 - 150,
+          x: projectW / 2 - 200,
+          y: projectH / 2 - 150,
           width: 400,
           height: 300,
           rotation: 0,
@@ -83,7 +85,7 @@ const MainCanvas = forwardRef<MainCanvasHandle, MainCanvasProps>(function MainCa
   return (
     <div
       className="glyph-paper relative flex items-center justify-center"
-      style={{ width: CANVAS_W, height: CANVAS_H, background: 'rgba(0,0,0,0.6)' }}
+      style={{ width: fit.width, height: fit.height, background: 'rgba(0,0,0,0.6)' }}
       onDrop={handleDrop}
       onDragOver={(e) => e.preventDefault()}
     >

@@ -1,6 +1,6 @@
 {
   "name": "glyph",
-  "version": "0.6.0",
+  "version": "0.10.0",
   "description": "Glyph by Mora — Software de autoria visual com controle estético granular",
   "private": true,
   "scripts": {
@@ -30,6 +30,7 @@
     "@types/react": "latest",
     "@types/react-dom": "latest",
     "autoprefixer": "^10.4.27",
+    "playwright": "^1.61.1",
     "postcss": "^8.5.8",
     "tailwindcss": "^4.2.2",
     "typescript": "latest"

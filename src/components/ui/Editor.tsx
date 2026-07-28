@@ -15,9 +15,7 @@ import LetteringPanel from '@/components/typography/LetteringPanel';
 import PropertiesPanel from '@/components/ui/properties/PropertiesPanel';
 import ExportModal from '@/components/ui/ExportModal';
 import { getItemAtTime } from '@/utils/timeHelpers';
-
-const CANVAS_W = 1280;
-const CANVAS_H = 720;
+import { fitToBox } from '@/utils/canvasFit';
 
 export default function Editor() {
   const project       = useProjectStore((s) => s.project!);
@@ -70,6 +68,7 @@ export default function Editor() {
 
   const scenes     = project.timeline.filter((i): i is Scene => 'elements' in i);
   const sceneIndex = isScene ? scenes.findIndex((s) => s.id === activeItem.id) + 1 : 0;
+  const fit        = fitToBox(project.width, project.height);
 
   return (
     <>
@@ -128,8 +127,8 @@ export default function Editor() {
               {isPause && (
                 <ActivePauseCanvas
                   pause={activeItem as ActivePause}
-                  width={CANVAS_W}
-                  height={CANVAS_H}
+                  width={fit.width}
+                  height={fit.height}
                 />
               )}
             </div>

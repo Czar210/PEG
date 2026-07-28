@@ -7,9 +7,17 @@
 
 import type { Scene, SceneElement, AudioTrack } from '@/store/projectStore';
 
+// Defaults para projetos pré-F2 (sem resolução/fps próprios).
 export const EXPORT_FPS    = 30;
 export const EXPORT_WIDTH  = 1280;
 export const EXPORT_HEIGHT = 720;
+
+/** Resolução/fps do render — vem do projeto; defaults acima. */
+export interface ExportSettings {
+  width?: number;
+  height?: number;
+  fps?: number;
+}
 
 /** Um frame renderizado de uma cena. */
 export interface RenderedFrame {
@@ -37,6 +45,9 @@ export interface ProjectExportResult {
   audioTracks:   AudioTrack[];
   totalFrames:   number;
   totalDuration: number;
+  width:         number;
+  height:        number;
+  fps:           number;
 }
 
 /**
@@ -47,18 +58,23 @@ export interface ProjectExportResult {
 export async function exportProjectFrames(
   scenes: Scene[],
   audioTracks: AudioTrack[],
-  onProgress?: (ratio: number) => void
+  onProgress?: (ratio: number) => void,
+  settings?: ExportSettings
 ): Promise<ProjectExportResult> {
+  const width  = settings?.width  ?? EXPORT_WIDTH;
+  const height = settings?.height ?? EXPORT_HEIGHT;
+  const fps    = settings?.fps    ?? EXPORT_FPS;
+
   const { Canvas: FabricCanvas, FabricImage, IText } = await import('fabric');
 
   // Canvas offscreen — não montado no DOM
   const offscreenEl = document.createElement('canvas');
-  offscreenEl.width  = EXPORT_WIDTH;
-  offscreenEl.height = EXPORT_HEIGHT;
+  offscreenEl.width  = width;
+  offscreenEl.height = height;
 
   const fabric = new FabricCanvas(offscreenEl, {
-    width:                EXPORT_WIDTH,
-    height:               EXPORT_HEIGHT,
+    width,
+    height,
     backgroundColor:      '#000000',
     preserveObjectStacking: true,
     renderOnAddRemove:    false,
@@ -66,11 +82,11 @@ export async function exportProjectFrames(
 
   const results:       SceneExportResult[] = [];
   let   globalFrame    = 0;
-  const totalFrames    = scenes.reduce((acc, s) => acc + Math.ceil(s.duration * EXPORT_FPS), 0);
+  const totalFrames    = scenes.reduce((acc, s) => acc + Math.ceil(s.duration * fps), 0);
   let   framesRendered = 0;
 
   for (const scene of scenes) {
-    const sceneFrames    = Math.ceil(scene.duration * EXPORT_FPS);
+    const sceneFrames    = Math.ceil(scene.duration * fps);
     const startFrame     = globalFrame;
     const frames:        RenderedFrame[] = [];
     const overlayAssets: SceneElement[]  = [];
@@ -85,7 +101,7 @@ export async function exportProjectFrames(
     });
 
     for (let f = 0; f < sceneFrames; f++) {
-      const t = f / EXPORT_FPS; // tempo em segundos dentro da cena
+      const t = f / fps; // tempo em segundos dentro da cena
 
       // Filtra elementos visíveis neste instante
       const visibleEls = renderableEls.filter(
@@ -97,7 +113,7 @@ export async function exportProjectFrames(
 
       // Adiciona elementos ao canvas offscreen
       for (const el of visibleEls) {
-        await renderElement(fabric, FabricImage, IText, el, t);
+        await renderElement(fabric, FabricImage, IText, el, t, fps, width);
       }
 
       fabric.renderAll();
@@ -128,6 +144,9 @@ export async function exportProjectFrames(
     audioTracks,
     totalFrames,
     totalDuration: scenes.reduce((acc, s) => acc + s.duration, 0),
+    width,
+    height,
+    fps,
   };
 }
 
@@ -138,7 +157,9 @@ async function renderElement(
   FabricImage:  Awaited<ReturnType<typeof import('fabric')>>['FabricImage'],
   IText:        Awaited<ReturnType<typeof import('fabric')>>['IText'],
   el:           SceneElement,
-  t:            number
+  t:            number,
+  fps:          number,
+  canvasW:      number
 ): Promise<void> {
   const base = {
     left:   el.transform.x,
@@ -162,7 +183,7 @@ async function renderElement(
       fontFamily: el.fontFamily ?? 'sans-serif',
       fill:       el.fill ?? '#ffffff',
     });
-    applyEffectAtTime(textObj, el.animationEffect ?? 'none', t);
+    applyEffectAtTime(textObj, el.animationEffect ?? 'none', t, fps, canvasW);
     fabric.add(textObj);
   }
 }
@@ -171,7 +192,7 @@ async function renderElement(
 
 type FabricObj = { set: (p: Record<string, unknown>) => void; left: number; top: number; opacity?: number };
 
-function applyEffectAtTime(obj: FabricObj, effect: string, t: number): void {
+function applyEffectAtTime(obj: FabricObj, effect: string, t: number, fps: number, canvasW: number): void {
   const origLeft = obj.left;
   const origTop  = obj.top;
 
@@ -192,8 +213,8 @@ function applyEffectAtTime(obj: FabricObj, effect: string, t: number): void {
   }
 
   if (effect === 'ticker') {
-    const speed  = 2 * EXPORT_FPS; // pixels por segundo
-    const offset = (t * speed) % (EXPORT_WIDTH + 400);
-    obj.set({ left: EXPORT_WIDTH - offset });
+    const speed  = 2 * fps; // pixels por segundo
+    const offset = (t * speed) % (canvasW + 400);
+    obj.set({ left: canvasW - offset });
   }
 }

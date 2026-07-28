@@ -15,6 +15,8 @@ function Dot() {
 
 export default function CanvasStatusBar({ scene, index, total }: CanvasStatusBarProps) {
   const selectedElementId = useProjectStore((s) => s.selectedElementId);
+  const projectW = useProjectStore((s) => s.project?.width);
+  const projectH = useProjectStore((s) => s.project?.height);
   const selected = scene.elements.find((el) => el.id === selectedElementId);
 
   const pad = (n: number) => String(n).padStart(2, '0');
@@ -42,7 +44,7 @@ export default function CanvasStatusBar({ scene, index, total }: CanvasStatusBar
         <Dot />
         <span>{scene.name}</span>
         <Dot />
-        <span>1280 × 720</span>
+        <span>{projectW ?? 1280} × {projectH ?? 720}</span>
         <Dot />
         <span>{scene.duration}s</span>
       </div>

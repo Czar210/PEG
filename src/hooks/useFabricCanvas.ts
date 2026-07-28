@@ -7,14 +7,17 @@ import type { SceneElement, AnimationEffect } from '@/store/projectStore';
 
 interface UseFabricCanvasOptions {
   sceneId: string;
+  /** Dimensões de EXIBIÇÃO do canvas (px de tela). */
   width: number;
   height: number;
+  /** Fator display/projeto — objetos vivem em coordenadas do projeto. */
+  zoom?: number;
 }
 
 // Mapa dos loops de animação ativos: pegId → cancelFn
 const animationLoops = new Map<string, () => void>();
 
-export function useFabricCanvas({ sceneId, width, height }: UseFabricCanvasOptions) {
+export function useFabricCanvas({ sceneId, width, height, zoom = 1 }: UseFabricCanvasOptions) {
   const canvasRef     = useRef<HTMLCanvasElement>(null);
   const fabricRef     = useRef<FabricCanvas | null>(null);
   const updateElement = useProjectStore((s) => s.updateElement);
@@ -38,6 +41,7 @@ export function useFabricCanvas({ sceneId, width, height }: UseFabricCanvasOptio
         preserveObjectStacking: true,
         selection: true,
       });
+      if (zoom !== 1) canvas.setZoom(zoom);
 
       applyGlyphControls(canvas);
 
@@ -80,8 +84,9 @@ export function useFabricCanvas({ sceneId, width, height }: UseFabricCanvasOptio
   useEffect(() => {
     if (!fabricRef.current) return;
     fabricRef.current.setDimensions({ width, height });
+    fabricRef.current.setZoom(zoom);
     fabricRef.current.renderAll();
-  }, [width, height]);
+  }, [width, height, zoom]);
 
   // ── Imagem ────────────────────────────────────────────────────────────────
 
@@ -303,7 +308,8 @@ function applyEffect(
   if (effect === 'ticker') {
     let x = origLeft;
     const speed = 2;
-    const canvasW = canvas.width ?? 1280;
+    // canvas.width é a dimensão de exibição; objetos vivem em coordenadas do projeto
+    const canvasW = (canvas.width ?? 1280) / (canvas.getZoom() || 1);
     const objW    = obj.getScaledWidth();
     const tick = () => {
       if (!running) { obj.set({ left: origLeft }); canvas.renderAll(); return; }

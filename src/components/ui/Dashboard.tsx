@@ -1,133 +1,235 @@
 'use client';
 
 import React, { useState } from 'react';
-import { FolderOpen, Plus, Sparkles } from 'lucide-react';
 import { useProjectStore } from '@/store/projectStore';
+import type { ProjectInit } from '@/store/projectStore';
+import { APP_VERSION } from '@/version';
+import DashboardSidebar from './DashboardSidebar';
+import ProjectCard from './ProjectCard';
+import NewProjectCard from './NewProjectCard';
+import EmptyDashboard from './EmptyDashboard';
+import NewProjectModal from './NewProjectModal';
+import ModalShell from './ModalShell';
+import { GlyphButton } from '@/components/glyph';
 
 export default function Dashboard() {
-  const createProject = useProjectStore((s) => s.createProject);
-  const [name, setName]       = useState('');
-  const [touched, setTouched] = useState(false);
+  const projects         = useProjectStore((s) => s.projects);
+  const createProject    = useProjectStore((s) => s.createProject);
+  const openProject      = useProjectStore((s) => s.openProject);
+  const deleteProject    = useProjectStore((s) => s.deleteProject);
+  const duplicateProject = useProjectStore((s) => s.duplicateProject);
 
-  const isEmpty = touched && !name.trim();
+  const [showNew, setShowNew]         = useState(false);
+  const [showAbout, setShowAbout]     = useState(false);
+  const [deleteTarget, setDeleteTgt]  = useState<string | null>(null);
 
-  function handleCreate(e: React.SyntheticEvent) {
-    e.preventDefault();
-    setTouched(true);
-    if (!name.trim()) return;
-    createProject(name.trim());
+  const sorted = [...projects].sort(
+    (a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()
+  );
+  const isEmpty = sorted.length === 0;
+  const pendingDelete = deleteTarget
+    ? projects.find((p) => p.id === deleteTarget) ?? null
+    : null;
+
+  function handleCreate(name: string, init: ProjectInit) {
+    createProject(name, init);
+    setShowNew(false);
   }
 
   return (
-    <div className="min-h-screen bg-surface overflow-hidden relative flex flex-col items-center justify-center">
+    <div
+      style={{
+        height: '100vh',
+        width: '100%',
+        display: 'flex',
+        background: 'var(--bg-deep)',
+        overflow: 'hidden',
+      }}
+    >
+      <DashboardSidebar onAbout={() => setShowAbout(true)} />
 
-      {/* Gradiente de fundo sutil */}
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_80%_50%_at_50%_-10%,rgba(255,255,255,0.05),transparent)]" />
-
-      {/* By Mora — canto superior direito */}
-      <p
-        className="absolute top-5 right-6 text-[11px] font-mono uppercase tracking-widest select-none"
-        style={{ color: '#c9a84c' }}
-      >
-        by Mora
-      </p>
-
-      {/* Logo */}
-      <div className="mb-16 text-center select-none">
-        <div className="flex items-center justify-center gap-3">
-          <Sparkles size={26} className="text-white/25" />
-          <h1
-            className="text-8xl font-black leading-tight"
-            style={{ fontFamily: "'Nunito', sans-serif", letterSpacing: '-0.02em' }}
-          >
-            Glyph
-          </h1>
-          <Sparkles size={26} className="text-white/25 scale-x-[-1]" />
-        </div>
-      </div>
-
-      {/* Card */}
-      <div className="w-full flex justify-center px-8">
-      <form
-        onSubmit={handleCreate}
-        className="w-full max-w-sm flex flex-col gap-7"
-        style={{
-          background: 'rgba(255,255,255,0.03)',
-          border: '1px solid rgba(255,255,255,0.08)',
-          borderRadius: '1.25rem',
-          padding: '2.5rem',
-        }}
-      >
-        <div className="flex items-center gap-2">
-          <FolderOpen size={16} className="text-white/40" />
-          <h2 className="text-sm font-semibold text-white/80 uppercase tracking-wider">Novo Projeto</h2>
-        </div>
-
-        <div className="flex flex-col gap-3">
-          <label className="text-[11px] font-mono text-white/35 uppercase tracking-widest">
-            Nome
-          </label>
-          <input
-            value={name}
-            onChange={(e) => { setName(e.target.value); setTouched(true); }}
-            onBlur={() => setTouched(true)}
-            placeholder="ex: Ensaio Verão 2026"
-            autoFocus
-            aria-required="true"
-            aria-invalid={isEmpty}
-            style={{
-              background: 'rgba(255,255,255,0.05)',
-              border: `1px solid ${isEmpty ? 'rgba(255,80,80,0.5)' : 'rgba(255,255,255,0.10)'}`,
-              borderRadius: '0.625rem',
-              padding: '0.8rem 1rem',
-              fontSize: '0.875rem',
-              color: '#fff',
-              outline: 'none',
-              transition: 'border-color 150ms',
-              width: '100%',
-            }}
-            onFocus={(e) => { e.currentTarget.style.borderColor = 'rgba(255,255,255,0.3)'; }}
-          />
-          {isEmpty && (
-            <p className="text-[11px] text-red-400/80 font-mono" role="alert">
-              Nome obrigatório.
-            </p>
+      <main style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'flex-end',
+            padding: '32px 36px 20px',
+            borderBottom: '1px solid var(--border)',
+          }}
+        >
+          <div>
+            <div
+              style={{
+                fontFamily: 'var(--font-mono)',
+                fontSize: 10,
+                color: 'var(--text-muted)',
+                letterSpacing: '0.14em',
+                textTransform: 'uppercase',
+                fontVariantNumeric: 'tabular-nums',
+              }}
+            >
+              Projetos · {sorted.length}
+            </div>
+            <h1
+              style={{
+                marginTop: 8,
+                fontFamily: 'var(--font-display)',
+                fontWeight: 900,
+                fontSize: 48,
+                color: 'var(--text-primary)',
+                letterSpacing: '-0.04em',
+                lineHeight: 1,
+                fontVariationSettings: "'opsz' 144, 'SOFT' 30",
+              }}
+            >
+              O respiro
+              <br />
+              <span
+                style={{
+                  fontStyle: 'italic',
+                  color: 'var(--accent)',
+                  fontVariationSettings: "'opsz' 144, 'SOFT' 80, 'WONK' 1",
+                }}
+              >
+                do ensaio visual.
+              </span>
+            </h1>
+          </div>
+          {/* No empty state o CTA vive dentro do EmptyDashboard — evita accent duplicado. */}
+          {!isEmpty && (
+            <GlyphButton
+              variant="primary"
+              size="md"
+              data-testid="new-project"
+              onClick={() => setShowNew(true)}
+            >
+              + Novo Projeto
+            </GlyphButton>
           )}
         </div>
 
-        <button
-          type="submit"
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: '0.5rem',
-            background: '#ffffff',
-            color: '#000000',
-            border: 'none',
-            borderRadius: '0.625rem',
-            padding: '0.9rem 1.25rem',
-            fontSize: '0.875rem',
-            fontWeight: '700',
-            cursor: 'pointer',
-            transition: 'opacity 150ms, transform 100ms',
-          }}
-          onMouseEnter={(e) => { e.currentTarget.style.opacity = '0.92'; }}
-          onMouseLeave={(e) => { e.currentTarget.style.opacity = '1'; }}
-          onMouseDown={(e) => { e.currentTarget.style.transform = 'scale(0.98)'; }}
-          onMouseUp={(e) => { e.currentTarget.style.transform = 'scale(1)'; }}
+        {isEmpty ? (
+          <EmptyDashboard onNew={() => setShowNew(true)} />
+        ) : (
+          <div style={{ flex: 1, overflowY: 'auto', padding: '24px 36px 36px' }}>
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))',
+                gap: 16,
+              }}
+            >
+              <NewProjectCard onClick={() => setShowNew(true)} />
+              {sorted.map((p) => (
+                <ProjectCard
+                  key={p.id}
+                  project={p}
+                  onOpen={() => openProject(p.id)}
+                  onDuplicate={() => duplicateProject(p.id)}
+                  onDelete={() => setDeleteTgt(p.id)}
+                />
+              ))}
+            </div>
+          </div>
+        )}
+      </main>
+
+      {showNew && (
+        <NewProjectModal onClose={() => setShowNew(false)} onCreate={handleCreate} />
+      )}
+
+      {pendingDelete && (
+        <ModalShell
+          title="Excluir projeto"
+          subtitle={pendingDelete.name}
+          width={400}
+          onClose={() => setDeleteTgt(null)}
+          footer={
+            <>
+              <GlyphButton variant="ghost" size="sm" onClick={() => setDeleteTgt(null)}>
+                Cancelar
+              </GlyphButton>
+              <GlyphButton
+                variant="danger"
+                size="sm"
+                data-testid="confirm-delete"
+                onClick={() => {
+                  deleteProject(pendingDelete.id);
+                  setDeleteTgt(null);
+                }}
+              >
+                Excluir
+              </GlyphButton>
+            </>
+          }
         >
-          <Plus size={16} />
-          Criar Projeto
-        </button>
-      </form>
+          <p
+            style={{
+              fontFamily: 'var(--font-sans)',
+              fontSize: 13,
+              color: 'var(--text-secondary)',
+              lineHeight: 1.55,
+              margin: 0,
+            }}
+          >
+            Esta ação remove o projeto e todas as suas cenas de forma permanente. Não há
+            como desfazer.
+          </p>
+        </ModalShell>
+      )}
 
-      </div>
-
-      {/* Versão */}
-      <p className="mt-16 text-[11px] font-mono text-white/15 tracking-widest uppercase">
-        v0.6.0
-      </p>
+      {showAbout && (
+        <ModalShell
+          title="Sobre o Glyph"
+          subtitle={`v${APP_VERSION} · Core`}
+          width={420}
+          onClose={() => setShowAbout(false)}
+          footer={
+            <GlyphButton variant="ghost" size="sm" onClick={() => setShowAbout(false)}>
+              Fechar
+            </GlyphButton>
+          }
+        >
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <div
+              style={{
+                fontFamily: 'var(--font-display)',
+                fontWeight: 800,
+                fontSize: 24,
+                color: 'var(--text-primary)',
+                letterSpacing: '-0.03em',
+                lineHeight: 1.1,
+              }}
+            >
+              Software de autoria visual com controle estético granular.
+            </div>
+            <p
+              style={{
+                fontFamily: 'var(--font-sans)',
+                fontSize: 13,
+                color: 'var(--text-secondary)',
+                lineHeight: 1.55,
+                margin: 0,
+              }}
+            >
+              Ensaios visuais, lettering dinâmico e composição expressiva — feito pela Mora.
+              Open-source, offline-first, exportação via FFmpeg.
+            </p>
+            <div
+              style={{
+                fontFamily: 'var(--font-mono)',
+                fontSize: 10,
+                color: 'var(--text-muted)',
+                letterSpacing: '0.06em',
+                textTransform: 'uppercase',
+              }}
+            >
+              Glyph Core · v{APP_VERSION} — Glyph Obsidian · em breve
+            </div>
+          </div>
+        </ModalShell>
+      )}
     </div>
   );
 }

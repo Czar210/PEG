@@ -5,7 +5,7 @@
  */
 
 import type { ProjectExportResult, SceneExportResult } from './frameExporter';
-import type { SceneElement, AudioTrack, AudioElement } from '@/store/projectStore';
+import type { SceneElement, AudioTrack } from '@/store/projectStore';
 import { EXPORT_FPS } from './frameExporter';
 
 export interface FFmpegBuildResult {
@@ -28,11 +28,12 @@ export function buildFFmpegArgs(
   options:      BuildOptions
 ): FFmpegBuildResult {
   const { framesDir, outputPath, encoder } = options;
+  const fps = exportResult.fps ?? EXPORT_FPS;
   const args: string[] = [];
   const inputManager   = new InputManager();
 
   // ── Input 0: sequência de frames PNG ─────────────────────────────────────
-  args.push('-framerate', String(EXPORT_FPS));
+  args.push('-framerate', String(fps));
   args.push('-i', `${framesDir}/frame_%06d.png`);
 
   // ── Inputs de Overlay (Vídeo/GIF) ────────────────────────────────────────
@@ -54,7 +55,7 @@ export function buildFFmpegArgs(
   }
 
   // ── filter_complex ────────────────────────────────────────────────────────
-  const videoGraph = buildVideoFilterGraph(exportResult.scenes, inputManager);
+  const videoGraph = buildVideoFilterGraph(exportResult.scenes, inputManager, fps);
   const audioGraph = buildAudioFilterGraph(exportResult.audioTracks, inputManager);
 
   const filters: string[] = [...videoGraph.filters, ...audioGraph.filters];
@@ -126,7 +127,8 @@ function collectAudioInputs(tracks: AudioTrack[]): string[] {
 
 function buildVideoFilterGraph(
   scenes:       SceneExportResult[],
-  inputManager: InputManager
+  inputManager: InputManager,
+  fps:          number
 ): { filters: string[]; finalOutput: string } {
   const filters: string[] = [];
   let   current           = '[0:v]';
@@ -138,8 +140,8 @@ function buildVideoFilterGraph(
       const inputIdx   = inputManager.idx(el.src);
       const scaledTag  = `[vsc${outIdx}]`;
       const outputTag  = `[vout${outIdx}]`;
-      const globalStart = scene.startFrame / EXPORT_FPS + el.startTime;
-      const globalEnd   = scene.startFrame / EXPORT_FPS + el.endTime;
+      const globalStart = scene.startFrame / fps + el.startTime;
+      const globalEnd   = scene.startFrame / fps + el.endTime;
 
       const w = Math.round(el.transform.width  * el.transform.scaleX);
       const h = Math.round(el.transform.height * el.transform.scaleY);

@@ -91,10 +91,15 @@ export default function ExportModal({ projectName, onClose }: ExportModalProps) 
       // 3. Renderiza frames no canvas offscreen
       setStatusMsg('Renderizando frames...');
       const scenes = project.timeline.filter((i): i is Scene => 'elements' in i);
-      const exportResult = await exportProjectFrames(scenes, project.audioTracks, (ratio) => {
-        setProgress(Math.round(ratio * 50)); // primeiros 50% = renderização
-        setStatusMsg(`Renderizando frames... ${Math.round(ratio * 100)}%`);
-      });
+      const exportResult = await exportProjectFrames(
+        scenes,
+        project.audioTracks,
+        (ratio) => {
+          setProgress(Math.round(ratio * 50)); // primeiros 50% = renderização
+          setStatusMsg(`Renderizando frames... ${Math.round(ratio * 100)}%`);
+        },
+        { width: project.width, height: project.height, fps: project.fps }
+      );
 
       // 4. Envia frames ao Rust em batches
       setStatusMsg('Gravando frames no disco...');
@@ -196,11 +201,11 @@ export default function ExportModal({ projectName, onClose }: ExportModalProps) 
             </div>
             <div className="flex items-center justify-between py-2 border-t border-white/5">
               <span className="text-[11px] font-mono text-white/40">Resolução</span>
-              <span className="text-[11px] font-mono text-white/70">1280 × 720</span>
+              <span className="text-[11px] font-mono text-white/70">{project.width} × {project.height}</span>
             </div>
             <div className="flex items-center justify-between py-2 border-t border-white/5">
               <span className="text-[11px] font-mono text-white/40">Frame Rate</span>
-              <span className="text-[11px] font-mono text-white/70">30 fps</span>
+              <span className="text-[11px] font-mono text-white/70">{project.fps} fps</span>
             </div>
             <div className="flex items-center justify-between py-2 border-t border-white/5 border-b border-white/5">
               <span className="text-[11px] font-mono text-white/40">Aceleração</span>
@@ -249,13 +254,9 @@ export default function ExportModal({ projectName, onClose }: ExportModalProps) 
             </span>
           )}
 
+          {/* "Abrir Pasta" volta na F7, quando houver comando Tauri real para abrir o diretório. */}
           {status === 'done' && (
-            <>
-              <Button variant="ghost" size="sm" onClick={handleClose}>Fechar</Button>
-              <Button variant="primary" size="sm" onClick={handleClose}>
-                Abrir Pasta
-              </Button>
-            </>
+            <Button variant="primary" size="sm" onClick={handleClose}>Fechar</Button>
           )}
 
           {status === 'error' && (
