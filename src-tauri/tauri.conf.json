@@ -1,7 +1,7 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "Glyph",
-  "version": "0.6.0",
+  "version": "0.10.0",
   "identifier": "com.mora.glyph",
   "build": {
     "frontendDist": "../out",

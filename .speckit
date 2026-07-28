@@ -69,7 +69,7 @@ Overhaul visual completo, faseado pelo plano-mestre de 2026-04-30. Descende do `
 | Fase | Descrição | Status |
 |---|---|---|
 | F1 | Fundação DS (tokens, fontes, primitivas) | ✅ OK |
-| F2 | Dashboard + Novo Projeto | 🔄 No working tree, não commitada |
+| F2 | Dashboard + Novo Projeto | 🔄 Commitada e verificada; aguardando decisão do Boss (accent) |
 | F3 | Editor Shell (Topbar + Sidebar) | 🔄 Aguardando aprovação visual do Boss |
 | F4 | Canvas + Properties | ✅ OK |
 | F5 | Timeline + SceneList | 🔄 Aguardando aprovação visual do Boss |
@@ -80,7 +80,7 @@ Overhaul visual completo, faseado pelo plano-mestre de 2026-04-30. Descende do `
 Regra de ordem, de `master:102`: F1 é gargalo absoluto. Após F1, F2/F3/F8 podem rodar em paralelo. F4–F7 dependem de F3.
 
 ## Features Implementadas
-Última versão registrada em `fixes/patch_notes.md`: v0.9.3 (2026-06-15).
+Última versão registrada em `fixes/patch_notes.md`: v0.10.0 (2026-07-28).
 
 - Lettering Engine: split de string em caracteres individuais com kerning
 - Suporte a GIFs animados (gifler)
@@ -134,7 +134,8 @@ Não existem scripts de teste no `package.json`. A suíte TestSprite roda pelo p
 ## Dívidas conhecidas
 - `next.config.ts` declara `typescript.ignoreBuildErrors: true`. Erro de tipo não impede build. Baseline tolerado: 3 erros TS2344 do Fabric v6 em `src/utils/ffmpeg/frameExporter.ts`
 - Cerca de 56% da suíte TestSprite tem asserção tautológica e não pode falhar
-- Os campos de versão estão dessincronizados entre `package.json`, `package-lock.json`, `tauri.conf.json`, `Cargo.toml` e o patch_notes
+- ~~Os campos de versão estão dessincronizados~~ — resolvido em 2026-07-28: `package.json`, `src/version.ts`, `tauri.conf.json` e `Cargo.toml` agora em 0.10.0, alinhados ao patch_notes
+- A licença segue indefinida e virou **bloqueante de 1.0**: o `LICENSE` da raiz é um Apache-2.0 sem titular e o `Cargo.toml` declara `license = ""`. Com um tier premium no mapa (VOID Engine), a decisão precisa sair antes do primeiro release público — o que sai sob licença permissiva não volta atrás
 - Os scripts de verificação Playwright (`_glyph_*.mjs`) estão no `.gitignore`, mas o relatório commitado do TestSprite cita as evidências deles como prova
 - O princípio "não mockar comandos Tauri" está contradito pelo código: o mock vive em produção (`useTauri.ts`, `ExportModal.tsx`)
 

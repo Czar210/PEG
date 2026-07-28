@@ -1,5 +1,33 @@
-# Patch Notes — PEG
+# Patch Notes — Glyph (by Mora)
 Histórico de versões e aprendizados.
+
+## v0.10.0 (2026-07-28) — F2: Dashboard + Novo Projeto, e sincronização de versões (Claude Code)
+
+### Contexto
+Duas coisas de uma vez: trazer para o git o trabalho da F2, que estava parado no working tree desde 2026-07-09, e fechar os 4 critérios de aceite que a auditoria de 2026-07-16 apontou como quebrados. O último commit do repositório era de 2026-06-28 — 30 dias de trabalho fora do controle de versão.
+
+### Mudanças
+- **F2 Dashboard + Novo Projeto** — rail de navegação, headline editorial, grid de cards, empty state e modal com presets de resolução/fps. Os 6 componentes do plano (`DashboardSidebar`, `EmptyDashboard`, `ModalShell`, `NewProjectCard`, `NewProjectModal`, `ProjectCard`) + `canvasFit.ts` e `format.ts`.
+- **Resolução e fps por projeto** — o `1280×720/30fps` hardcoded em cinco lugares (`MainCanvas`, `Editor`, `CanvasStatusBar`, `frameExporter`, `ffmpegBuilder`) passou a vir do projeto. Os valores antigos ficam como fallback para projetos pré-F2. `canvasFit` ajusta resoluções arbitrárias ao viewport do editor.
+- **Rail com 4 itens** (era 2) e **empty state com 2 CTAs** (era 1). Ambos vinham do raciocínio "entra quando o backend existir", que o §7 do plano já havia decidido em contrário.
+- **`Toast.tsx` (novo)** — aviso efêmero que o §7 pedia e não existia. Sem provider e sem fila; o Dashboard controla por estado.
+- **`NumField` acessível** — era uma `<div>` sem `tabIndex`, inalcançável por teclado. Virou `role=spinbutton` com nome acessível, ring de foco, setas/PageUp/PageDown/Home/End, Enter e F2 para editar, e devolve o foco à caixa ao sair da edição.
+- **`GlyphInput` em erro mostra foco** — o ring era suprimido por `!error`, então focar um campo inválido não mudava nada na tela.
+- **Versões sincronizadas em 0.10.0** — `package.json`, `src/version.ts`, `tauri.conf.json` e `Cargo.toml` estavam em 0.10.0, 0.10.0, 0.6.0 e 0.1.0. O `Cargo.toml` ainda trazia os defaults do template do Tauri (`description = "A Tauri App"`, `authors = ["you"]`).
+- `tsconfig.tsbuildinfo` destrackeado (artefato de build que sujava todo diff).
+
+### Verificação (Playwright, dev real)
+**21/21 PASS, 0 erros de console.** Cobre os 4 critérios: rail com os 4 itens + toast "em breve"; empty state com os 2 CTAs; NumField focável, com ring, e respondendo a ArrowUp/PageUp/Home/Tab com `aria-valuenow` mudando de 1920→1922→1932→240; e o campo em erro alternando `box-shadow` entre `none` e o ring bordô conforme o foco. `tsc` sem erros novos (só os 3 pré-existentes do Fabric v6 em `frameExporter.ts`); `next build` gera as 3 páginas estáticas.
+
+### Decisão registrada
+**"Criar Projeto" deixa de ser `disabled` com nome vazio.** O §5 exige que o submit vazio mostre erro inline e o TC_DSH_004 testa exatamente isso — com o botão desabilitado, ambos eram inalcançáveis, e um botão desabilitado não diz ao usuário por que não dá para clicar. A guarda real está em `submit()`. Reverter isto reabre o critério.
+
+### Pendente do Boss
+O critério de accent único do §5 é auto-contraditório com os §3.1 e §3.2 do mesmo plano. Hoje a tela tem três amarelos: o "y" do wordmark, a segunda linha da headline e o CTA primário. O item ativo do rail usa `border-strong` em vez de accent para não virar um quarto. Decisão estética, não de código.
+
+### Aprendizados
+- **Ordem do spread em wrapper de input é semântica, não estilo.** No `GlyphInput` o `{...props}` vinha *depois* dos handlers, então o `onBlur` que o `NewProjectModal` passava substituía o interno inteiro e o `setFocused(false)` nunca rodava — o ring de foco ficava aceso para sempre depois do primeiro foco. O bug estava lá desde a criação do componente e nenhuma verificação anterior o pegou porque todas olhavam o estado *focado*, nunca o estado *após* o blur. Medir os dois lados da transição foi o que revelou.
+- **Um botão `disabled` pode tornar um critério de aceite inalcançável.** Dois itens da spec da F2 (o critério e o TC) pressupunham um submit clicável. A implementação escolheu `disabled`, e a auditoria registrou o critério como "inalcançável" em vez de tratar o `disabled` como o defeito.
 
 ## v0.9.3 (2026-06-15) — F5: Timeline + SceneList (transporte, waveforms, atalhos) (Claude Code)
 
